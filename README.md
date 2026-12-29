@@ -10,7 +10,7 @@ A high-performance **Conway's Game of Life** engine in C++20 whose cost scales w
 
 Most fast Life engines pick one trick and live with its trade-off. VLife layers several so that performance stays high *and predictable* across wildly different patterns.
 
-- **Activity-proportional, not population-proportional.** A single glider (5 cells, ~1 change every few generations) and a 633-cell methuselah both run fast because both have low *activity*. What determines speed is `k` (changes/gen), not `N` (live cells). Measured spread is ~350× between a lone glider and a dense random soup — tracking the activity ratio almost exactly.
+- **Activity-proportional, not population-proportional.** A single glider (5 cells, 4 changes per generation) and a 633-cell methuselah both run fast because both have low *activity*. What determines speed is `k` (changes/gen), not `N` (live cells). In the benchmarks below, a lone glider runs ~100× faster than a dense random soup, which changes thousands of cells per generation.
 
 - **Incremental neighbor counts.** Each cell carries its own live-neighbor count. When a cell is born or dies, the engine adds ±1 to its 8 neighbors — it never rescans the grid. The expensive "count neighbors" step that dominates naive implementations simply doesn't exist here.
 
@@ -32,7 +32,7 @@ Most fast Life engines pick one trick and live with its trade-off. VLife layers 
 | Sparse hashmap | Very sparse patterns | Cache misses, hashing overhead |
 | **HashLife** | Regular, repeating patterns (huge speedups) | Chaotic methuselahs (can be *slower* than naive) |
 | GPU (CUDA/OpenCL) | Peak throughput on dense grids | Sparse patterns, transfer latency |
-| **VLife** | **Predictable, bounded performance across *all* pattern types** | Very dense grids (still ~1.4B cell-updates/sec) |
+| **VLife** | **Predictable, bounded performance across *all* pattern types** | Very dense grids (still ~1B cell-updates/sec) |
 
 VLife's sweet spot is real-time visualization and chaotic-pattern exploration, where *consistent low latency* matters more than peak throughput on a packed grid.
 
@@ -65,7 +65,7 @@ A Qt-based viewer with run/stop, single-step, and zoom controls.
 ./VLifeBenchmark            # full benchmark suite
 ```
 
-Full-suite run on Apple Silicon (M-series, 18 hardware threads):
+Full-suite run on an Apple M5 Max (18 hardware threads), on an otherwise idle machine. This run used a build with `-DENABLE_AVX512=ON`, which emulates AVX-512 on ARM. The default build uses NEON and is faster: about 5× on the single glider.
 
 ```
 Pattern: Single Glider               2,853,827 gen/sec (0.4 us/gen)
@@ -80,7 +80,7 @@ Parallel vs Sequential (1024², ~1156 tiles):
   Parallel     3,305 gen/sec     ->  8.35x speedup
 ```
 
-The lone glider runs **~47× faster** than 100 gliders and **~100× faster** than a dense soup — speed tracks activity, exactly as designed.
+The lone glider runs **~47× faster** than 100 gliders and **~100× faster** than a dense soup — speed follows activity, not population.
 
 ### Run the tests
 
@@ -191,3 +191,9 @@ docs/                     Deep-dive documentation (below)
 - **Tile** — a 32×32 cell region (1024 cells, 512 bytes), the unit of allocation and scheduling.
 - **Nibble** — the 4-bit per-cell encoding (alive bit + 3-bit neighbor count).
 - **CUpS** — cell-updates per second (`N × gen/sec`), a throughput measure that stays ~constant across densities.
+
+---
+
+## License
+
+[MIT](LICENSE)
